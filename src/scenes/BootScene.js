@@ -23,12 +23,12 @@ export default class BootScene extends Phaser.Scene {
       dot.fillCircle(x, y, r);
     }
 
-    // Logo via DOM
+    // Logo via DOM — posicionada dentro do #game-container para respeitar safe areas
     const logoEl = document.createElement('img');
     logoEl.src = 'assets/logo-botecoquiz.png';
     logoEl.id = 'boot-logo';
     Object.assign(logoEl.style, {
-      position: 'fixed',
+      position: 'absolute',
       top: '50%',
       left: '50%',
       transform: 'translate(-50%, -200px)',
@@ -40,7 +40,7 @@ export default class BootScene extends Phaser.Scene {
       opacity: '0',
       transition: 'opacity 0.6s ease',
     });
-    document.body.appendChild(logoEl);
+    (document.getElementById('game-container') || document.body).appendChild(logoEl);
     // Fade-in da logo DOM
     requestAnimationFrame(() => requestAnimationFrame(() => { logoEl.style.opacity = '1'; }));
 

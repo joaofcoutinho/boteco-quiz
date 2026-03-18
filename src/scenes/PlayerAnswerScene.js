@@ -54,10 +54,19 @@ export default class PlayerAnswerScene extends Phaser.Scene {
       this.startQuestion();
     }
 
-    // Botão ⚙️ fixo em todas as telas
-    this.add.text(W - 16, 16, '⚙️', { fontSize: '22px' })
-      .setOrigin(1, 0).setDepth(20).setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => { window.playSound('click'); this.showSettingsMenu(); });
+    // Botão de configurações — círculo estilizado
+    const gearBg = this.add.graphics().setDepth(20);
+    gearBg.fillStyle(0x000000, 0.55);
+    gearBg.fillCircle(W - 30, 30, 22);
+    gearBg.lineStyle(1.5, 0xF5A623, 0.7);
+    gearBg.strokeCircle(W - 30, 30, 22);
+    this.add.text(W - 30, 30, '⚙️', { fontSize: '20px' })
+      .setOrigin(0.5).setDepth(21);
+    this.add.rectangle(W - 30, 30, 44, 44, 0x000000, 0)
+      .setDepth(22).setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => { window.playSound('click'); this.showSettingsMenu(); })
+      .on('pointerover', () => { gearBg.clear(); gearBg.fillStyle(0x1A1A1A, 0.85); gearBg.fillCircle(W - 30, 30, 22); gearBg.lineStyle(2, 0xF5A623, 1); gearBg.strokeCircle(W - 30, 30, 22); })
+      .on('pointerout', () => { gearBg.clear(); gearBg.fillStyle(0x000000, 0.55); gearBg.fillCircle(W - 30, 30, 22); gearBg.lineStyle(1.5, 0xF5A623, 0.7); gearBg.strokeCircle(W - 30, 30, 22); });
   }
 
   showSettingsMenu() {

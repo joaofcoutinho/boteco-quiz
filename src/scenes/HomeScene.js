@@ -13,18 +13,8 @@ export default class HomeScene extends Phaser.Scene {
     window.setBg('splash_home.png');
     this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.35);
 
-    // Tenta iniciar a música — se o navegador bloquear, mostra botão de ativar
-    window.startBgMusic().catch(() => {
-      const soundBtn = this.add.text(W - 16, 16, '🔇 som', {
-        fontFamily: 'Nunito, sans-serif',
-        fontSize: '13px',
-        color: '#666666',
-      }).setOrigin(1, 0).setDepth(20).setInteractive({ useHandCursor: true });
-      soundBtn.on('pointerdown', () => {
-        window.startBgMusic();
-        soundBtn.destroy();
-      });
-    });
+    // Tenta iniciar a música (Safari desbloqueia via listener de touch em main.js)
+    window.startBgMusic().catch(() => {});
 
     // Logo
     this.add.image(W / 2, 110, 'logo').setDisplaySize(220, 220);
@@ -42,9 +32,9 @@ export default class HomeScene extends Phaser.Scene {
 
     // Botão INICIAR
     this.startBtnG = this.add.graphics();
-    this.startBtnHit = this.add.rectangle(W / 2, H - 100, 310, 64, 0x000000, 0)
+    this.startBtnHit = this.add.rectangle(W / 2, H - 160, 310, 64, 0x000000, 0)
       .setInteractive({ useHandCursor: true });
-    this.startBtnTxt = this.add.text(W / 2, H - 100, '▶  INICIAR RODADA', {
+    this.startBtnTxt = this.add.text(W / 2, H - 160, '▶  INICIAR RODADA', {
       fontFamily: 'Fredoka One, sans-serif',
       fontSize: '22px',
       color: '#1A0A00',
@@ -62,20 +52,29 @@ export default class HomeScene extends Phaser.Scene {
     // Botão RANKING
     const rG = this.add.graphics();
     rG.fillStyle(0x333333, 1);
-    rG.fillRoundedRect(W / 2 - 155, H - 52, 310, 44, 12);
-    this.add.text(W / 2, H - 30, '🏆  VER RANKING', {
+    rG.fillRoundedRect(W / 2 - 155, H - 112, 310, 44, 12);
+    this.add.text(W / 2, H - 90, '🏆  VER RANKING', {
       fontFamily: 'Fredoka One, sans-serif',
       fontSize: '17px',
       color: '#FFE900',
     }).setOrigin(0.5);
-    this.add.rectangle(W / 2, H - 30, 310, 44, 0x000000, 0)
+    this.add.rectangle(W / 2, H - 90, 310, 44, 0x000000, 0)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => { window.playSound('click'); this.scene.start('RankingScene'); });
 
-    // Botão de configurações ⚙️
-    this.add.text(W - 16, 16, '⚙️', { fontSize: '24px' })
-      .setOrigin(1, 0).setDepth(20).setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => { window.playSound('click'); this.showSettingsMenu(); });
+    // Botão de configurações — círculo estilizado
+    const gearBg = this.add.graphics().setDepth(20);
+    gearBg.fillStyle(0x000000, 0.55);
+    gearBg.fillCircle(W - 30, 30, 22);
+    gearBg.lineStyle(1.5, 0xF5A623, 0.7);
+    gearBg.strokeCircle(W - 30, 30, 22);
+    this.add.text(W - 30, 30, '⚙️', { fontSize: '20px' })
+      .setOrigin(0.5).setDepth(21);
+    this.add.rectangle(W - 30, 30, 44, 44, 0x000000, 0)
+      .setDepth(22).setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => { window.playSound('click'); this.showSettingsMenu(); })
+      .on('pointerover', () => { gearBg.clear(); gearBg.fillStyle(0x1A1A1A, 0.85); gearBg.fillCircle(W - 30, 30, 22); gearBg.lineStyle(2, 0xF5A623, 1); gearBg.strokeCircle(W - 30, 30, 22); })
+      .on('pointerout', () => { gearBg.clear(); gearBg.fillStyle(0x000000, 0.55); gearBg.fillCircle(W - 30, 30, 22); gearBg.lineStyle(1.5, 0xF5A623, 0.7); gearBg.strokeCircle(W - 30, 30, 22); });
   }
 
   showSettingsMenu() {
@@ -316,7 +315,7 @@ export default class HomeScene extends Phaser.Scene {
 
     this.startBtnG.clear();
     this.startBtnG.fillStyle(active ? 0xF5A623 : 0x555555, 1);
-    this.startBtnG.fillRoundedRect(W / 2 - 155, H - 132, 310, 64, 16);
+    this.startBtnG.fillRoundedRect(W / 2 - 155, H - 192, 310, 64, 16);
 
     this.startBtnTxt.setColor(active ? '#1A0A00' : '#888888');
     const label = active
@@ -327,7 +326,7 @@ export default class HomeScene extends Phaser.Scene {
 
   showToast(msg) {
     const W = 390, H = 844;
-    const toast = this.add.text(W / 2, H - 170, msg, {
+    const toast = this.add.text(W / 2, H - 230, msg, {
       fontFamily: 'Nunito, sans-serif',
       fontSize: '14px',
       color: '#FFFFFF',
