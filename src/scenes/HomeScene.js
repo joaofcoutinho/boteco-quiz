@@ -12,14 +12,37 @@ export default class HomeScene extends Phaser.Scene {
     const H = this.scale.height;
     const CW = Math.min(W, 700);
     const LX = Math.floor((W - CW) / 2);
+    const btnW = Math.min(320, CW - 60);
+
+    // Layout calculado de baixo pra cima para evitar sobreposição
+    const BOTTOM_PAD   = Math.max(14, H * 0.018);
+    const RANK_H       = 44;
+    const BTN_GAP      = 8;
+    const START_H      = 64;
+    const GRID_PAD_BOT = 14;
+    const GRID_PAD_TOP = 10;
+    const LOGO_SIZE    = Math.min(180, H * 0.22);
+    const LOGO_PAD_TOP = Math.max(10, H * 0.02);
+
+    const rankBtnCY   = H - BOTTOM_PAD - RANK_H / 2;
+    const startBtnCY  = rankBtnCY - RANK_H / 2 - BTN_GAP - START_H / 2;
+    const gridBottom  = startBtnCY - START_H / 2 - GRID_PAD_BOT;
+    const logoY       = LOGO_PAD_TOP + LOGO_SIZE / 2;
+    const subtitleY   = logoY + LOGO_SIZE / 2 + 12;
+    const gridTop     = subtitleY + 20 + GRID_PAD_TOP;
+
+    // Salva posições para updateStartButton
+    this._startBtnCY = startBtnCY;
+    this._rankBtnCY  = rankBtnCY;
+    this._btnW       = btnW;
 
     window.setBg('splash_home.png');
     this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.38);
     window.startBgMusic().catch(() => {});
 
-    this.add.image(W / 2, H * 0.13, 'logo').setDisplaySize(200, 200);
+    this.add.image(W / 2, logoY, 'logo').setDisplaySize(LOGO_SIZE, LOGO_SIZE);
 
-    this.add.text(W / 2, H * 0.27, 'Toque no seu personagem para entrar', {
+    this.add.text(W / 2, subtitleY, 'Toque no seu personagem para entrar', {
       fontFamily: 'Nunito, sans-serif',
       fontSize: '14px',
       color: '#AAAAAA',
@@ -28,14 +51,15 @@ export default class HomeScene extends Phaser.Scene {
     this.cardObjects = {};
     this._CW = CW;
     this._LX = LX;
+    this._gridTop    = gridTop;
+    this._gridBottom = gridBottom;
     this.drawPlayerGrid();
 
-    const btnY = H - H * 0.19;
-    const btnW = Math.min(320, CW - 60);
+    // Botão INICIAR (posicionado logo acima do Ranking)
     this.startBtnG = this.add.graphics();
-    this.startBtnHit = this.add.rectangle(W / 2, btnY, btnW, 64, 0x000000, 0)
+    this.startBtnHit = this.add.rectangle(W / 2, startBtnCY, btnW, START_H, 0x000000, 0)
       .setInteractive({ useHandCursor: true });
-    this.startBtnTxt = this.add.text(W / 2, btnY, 'INICIAR RODADA', {
+    this.startBtnTxt = this.add.text(W / 2, startBtnCY, 'INICIAR RODADA', {
       fontFamily: 'Fredoka One, sans-serif',
       fontSize: '22px',
       color: '#1A0A00',
@@ -47,17 +71,17 @@ export default class HomeScene extends Phaser.Scene {
     });
     this.updateStartButton();
 
-    const rankY = H - H * 0.105;
-    const rankW = Math.min(320, CW - 60);
+    // Botão RANKING
+    const rankW = btnW;
     const rG = this.add.graphics();
     rG.fillStyle(0x333333, 1);
-    rG.fillRoundedRect(W / 2 - rankW / 2, rankY - 22, rankW, 44, 12);
-    this.add.text(W / 2, rankY, 'VER RANKING', {
+    rG.fillRoundedRect(W / 2 - rankW / 2, rankBtnCY - RANK_H / 2, rankW, RANK_H, 12);
+    this.add.text(W / 2, rankBtnCY, 'VER RANKING', {
       fontFamily: 'Fredoka One, sans-serif',
       fontSize: '17px',
       color: '#FFE900',
     }).setOrigin(0.5);
-    this.add.rectangle(W / 2, rankY, rankW, 44, 0x000000, 0)
+    this.add.rectangle(W / 2, rankBtnCY, rankW, RANK_H, 0x000000, 0)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => { window.playSound('click'); this.scene.start('RankingScene'); });
 
@@ -162,21 +186,27 @@ export default class HomeScene extends Phaser.Scene {
 
   drawPlayerGrid() {
     const W = this.scale.width;
-    const H = this.scale.height;
     const CW = this._CW;
     const LX = this._LX;
     const cols = 3;
-    const cellW = Math.min(120, Math.floor((CW - 40) / cols));
-    const cellH = Math.floor(cellW * 1.08);
+    const numRows = Math.ceil(PLAYERS.length / cols);
+    const gridGap = 8;
+    // Calcula cellH a partir do espaço disponível entre gridTop e gridBottom
+    const availH = this._gridBottom - this._gridTop;
+    const cellH = Math.floor(Math.min(
+      130,
+      Math.max(70, (availH - (numRows - 1) * gridGap) / numRows)
+    ));
+    const cellW = Math.min(Math.floor(cellH / 1.05), Math.floor((CW - 40) / cols));
     const totalGridW = cols * cellW;
     const gapX = Math.floor((CW - totalGridW) / (cols + 1));
-    const startY = H * 0.31;
+    const startY = this._gridTop;
 
     PLAYERS.forEach((player, i) => {
       const col = i % cols;
       const row = Math.floor(i / cols);
       const cx = LX + gapX + col * (cellW + gapX) + cellW / 2;
-      const cy = startY + row * (cellH + 10) + cellH / 2;
+      const cy = startY + row * (cellH + gridGap) + cellH / 2;
       const selected = isSelected(player.id);
       const cardG = this.add.graphics();
       this.drawCard(cardG, cx, cy, cellW, cellH, player, selected);
@@ -252,15 +282,13 @@ export default class HomeScene extends Phaser.Scene {
 
   updateStartButton() {
     const W = this.scale.width;
-    const H = this.scale.height;
-    const CW = Math.min(W, 700);
-    const btnW = Math.min(320, CW - 60);
-    const btnY = H - H * 0.19;
+    const btnW = this._btnW || Math.min(320, Math.min(W, 700) - 60);
+    const btnCY = this._startBtnCY || H - 130;
     const count = getSelectedCount();
     const active = count > 0;
     this.startBtnG.clear();
     this.startBtnG.fillStyle(active ? 0xF5A623 : 0x555555, 1);
-    this.startBtnG.fillRoundedRect(W / 2 - btnW / 2, btnY - 32, btnW, 64, 16);
+    this.startBtnG.fillRoundedRect(W / 2 - btnW / 2, btnCY - 32, btnW, 64, 16);
     this.startBtnTxt.setColor(active ? '#1A0A00' : '#888888');
     const plural = count > 1 ? 'es' : '';
     this.startBtnTxt.setText(active ? 'INICIAR (' + count + ' jogador' + plural + ')' : 'INICIAR RODADA');
