@@ -75,39 +75,11 @@
         image-rendering: auto;
       }
 
-      /* Botão de instalar como app */
-      #install-btn {
-        display: none;
-        position: fixed;
-        bottom: 24px;
-        right: 24px;
-        background: rgba(245,166,35,0.15);
-        border: 1px solid rgba(245,166,35,0.5);
-        color: #F5A623;
-        font-family: 'Fredoka One', 'Nunito', sans-serif;
-        font-size: 14px;
-        letter-spacing: 0.5px;
-        padding: 10px 22px;
-        border-radius: 24px;
-        cursor: pointer;
-        z-index: 100;
-        transition: background 0.2s, transform 0.1s;
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
-        white-space: nowrap;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.4);
-      }
-      #install-btn:hover {
-        background: rgba(245,166,35,0.28);
-        transform: translateY(-1px);
-      }
-      #install-btn.visible { display: block; }
     </style>
   </head>
   <body>
     <div id="bg-layer"></div>
     <div id="game-container"></div>
-    <button id="install-btn">⬇ Instalar App</button>
 
     <script type="module" src="/src/main.js"></script>
 
@@ -118,28 +90,6 @@
           navigator.serviceWorker.register('/sw.js').catch(() => {});
         });
       }
-
-      let _deferredInstall = null;
-      window.addEventListener('beforeinstallprompt', (e) => {
-        e.preventDefault();
-        _deferredInstall = e;
-        const btn = document.getElementById('install-btn');
-        if (btn) btn.classList.add('visible');
-      });
-
-      document.getElementById('install-btn')?.addEventListener('click', () => {
-        if (!_deferredInstall) return;
-        _deferredInstall.prompt();
-        _deferredInstall.userChoice.then(() => {
-          _deferredInstall = null;
-          document.getElementById('install-btn')?.classList.remove('visible');
-        });
-      });
-
-      window.addEventListener('appinstalled', () => {
-        document.getElementById('install-btn')?.classList.remove('visible');
-        _deferredInstall = null;
-      });
     </script>
   </body>
 </html>
