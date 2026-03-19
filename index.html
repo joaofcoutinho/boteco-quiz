@@ -3,15 +3,37 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+
+    <!-- PWA / App Meta -->
+    <meta name="theme-color" content="#F5A623" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Boteco Quiz" />
     <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="application-name" content="Boteco Quiz" />
+
+    <!-- SEO / Social -->
+    <meta name="description" content="O quiz dos amigos! Responda, marque pontos e quem errar... bebe! 🍺" />
+    <meta property="og:title" content="Boteco Quiz 🍺" />
+    <meta property="og:description" content="O quiz dos amigos do boteco!" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/assets/logo-botecoquiz.png" />
+
     <title>Boteco Quiz 🍺</title>
+
+    <!-- Manifest PWA -->
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" href="/assets/logo-botecoquiz.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/assets/logo-botecoquiz.png" />
+
+    <!-- Fontes -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Fredoka+One&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet" />
+
     <style>
       * { margin: 0; padding: 0; box-sizing: border-box; }
+
       html, body {
         width: 100%; height: 100%;
         background: #1A0A00;
@@ -23,7 +45,8 @@
         overscroll-behavior: none;
         position: fixed;
       }
-      /* Cobre toda a tela incluindo atrás do notch/home indicator */
+
+      /* Background cobre tela inteira incluindo atrás do notch */
       #bg-layer {
         position: fixed;
         top: 0; left: 0;
@@ -31,27 +54,92 @@
         background-size: cover;
         background-position: center;
         background-repeat: no-repeat;
-        transition: opacity 0.3s ease;
+        transition: background-image 0.35s ease;
         z-index: 0;
       }
-      /* Container do jogo respeitando as safe areas do iPhone */
+
+      /* Canvas Phaser ocupa tudo */
       #game-container {
         position: fixed;
-        top: env(safe-area-inset-top, 0px);
-        left: env(safe-area-inset-left, 0px);
-        right: env(safe-area-inset-right, 0px);
-        bottom: env(safe-area-inset-bottom, 0px);
+        top: 0; left: 0;
+        width: 100%; height: 100%;
         display: flex;
         align-items: center;
         justify-content: center;
         z-index: 1;
       }
-      canvas { display: block; touch-action: none; }
+
+      canvas {
+        display: block;
+        touch-action: none;
+        image-rendering: auto;
+      }
+
+      /* Botão de instalar como app */
+      #install-btn {
+        display: none;
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        background: rgba(245,166,35,0.15);
+        border: 1px solid rgba(245,166,35,0.5);
+        color: #F5A623;
+        font-family: 'Fredoka One', 'Nunito', sans-serif;
+        font-size: 14px;
+        letter-spacing: 0.5px;
+        padding: 10px 22px;
+        border-radius: 24px;
+        cursor: pointer;
+        z-index: 100;
+        transition: background 0.2s, transform 0.1s;
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        white-space: nowrap;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+      }
+      #install-btn:hover {
+        background: rgba(245,166,35,0.28);
+        transform: translateY(-1px);
+      }
+      #install-btn.visible { display: block; }
     </style>
   </head>
   <body>
     <div id="bg-layer"></div>
     <div id="game-container"></div>
+    <button id="install-btn">⬇ Instalar App</button>
+
     <script type="module" src="/src/main.js"></script>
+
+    <!-- Service Worker PWA -->
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js').catch(() => {});
+        });
+      }
+
+      let _deferredInstall = null;
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        _deferredInstall = e;
+        const btn = document.getElementById('install-btn');
+        if (btn) btn.classList.add('visible');
+      });
+
+      document.getElementById('install-btn')?.addEventListener('click', () => {
+        if (!_deferredInstall) return;
+        _deferredInstall.prompt();
+        _deferredInstall.userChoice.then(() => {
+          _deferredInstall = null;
+          document.getElementById('install-btn')?.classList.remove('visible');
+        });
+      });
+
+      window.addEventListener('appinstalled', () => {
+        document.getElementById('install-btn')?.classList.remove('visible');
+        _deferredInstall = null;
+      });
+    </script>
   </body>
 </html>

@@ -8,135 +8,118 @@ export default class HomeScene extends Phaser.Scene {
   }
 
   create() {
-    const W = 390, H = 844;
+    const W = this.scale.width;
+    const H = this.scale.height;
+    const CW = Math.min(W, 700);
+    const LX = Math.floor((W - CW) / 2);
 
     window.setBg('splash_home.png');
-    this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.35);
-
-    // Tenta iniciar a música (Safari desbloqueia via listener de touch em main.js)
+    this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.38);
     window.startBgMusic().catch(() => {});
 
-    // Logo
-    this.add.image(W / 2, 110, 'logo').setDisplaySize(220, 220);
+    this.add.image(W / 2, H * 0.13, 'logo').setDisplaySize(200, 200);
 
-    // Subtítulo
-    this.add.text(W / 2, 228, 'Toque no seu personagem para entrar', {
+    this.add.text(W / 2, H * 0.27, 'Toque no seu personagem para entrar', {
       fontFamily: 'Nunito, sans-serif',
-      fontSize: '13px',
+      fontSize: '14px',
       color: '#AAAAAA',
     }).setOrigin(0.5);
 
-    // Grid de personagens
     this.cardObjects = {};
+    this._CW = CW;
+    this._LX = LX;
     this.drawPlayerGrid();
 
-    // Botão INICIAR
+    const btnY = H - H * 0.19;
+    const btnW = Math.min(320, CW - 60);
     this.startBtnG = this.add.graphics();
-    this.startBtnHit = this.add.rectangle(W / 2, H - 160, 310, 64, 0x000000, 0)
+    this.startBtnHit = this.add.rectangle(W / 2, btnY, btnW, 64, 0x000000, 0)
       .setInteractive({ useHandCursor: true });
-    this.startBtnTxt = this.add.text(W / 2, H - 160, '▶  INICIAR RODADA', {
+    this.startBtnTxt = this.add.text(W / 2, btnY, 'INICIAR RODADA', {
       fontFamily: 'Fredoka One, sans-serif',
       fontSize: '22px',
       color: '#1A0A00',
     }).setOrigin(0.5);
     this.startBtnHit.on('pointerdown', () => {
       window.playSound('click');
-      if (getSelectedCount() === 0) {
-        this.showToast('Selecione ao menos 1 jogador!');
-        return;
-      }
+      if (getSelectedCount() === 0) { this.showToast('Selecione ao menos 1 jogador!'); return; }
       this.scene.start('PlayerAnswerScene', { questionIndex: 0, playerIndex: 0, answers: [], usedQuestionIds: [] });
     });
     this.updateStartButton();
 
-    // Botão RANKING
+    const rankY = H - H * 0.105;
+    const rankW = Math.min(320, CW - 60);
     const rG = this.add.graphics();
     rG.fillStyle(0x333333, 1);
-    rG.fillRoundedRect(W / 2 - 155, H - 112, 310, 44, 12);
-    this.add.text(W / 2, H - 90, '🏆  VER RANKING', {
+    rG.fillRoundedRect(W / 2 - rankW / 2, rankY - 22, rankW, 44, 12);
+    this.add.text(W / 2, rankY, 'VER RANKING', {
       fontFamily: 'Fredoka One, sans-serif',
       fontSize: '17px',
       color: '#FFE900',
     }).setOrigin(0.5);
-    this.add.rectangle(W / 2, H - 90, 310, 44, 0x000000, 0)
+    this.add.rectangle(W / 2, rankY, rankW, 44, 0x000000, 0)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => { window.playSound('click'); this.scene.start('RankingScene'); });
 
-    // Botão de configurações — círculo estilizado
     const gearBg = this.add.graphics().setDepth(20);
-    gearBg.fillStyle(0x000000, 0.55);
-    gearBg.fillCircle(W - 30, 30, 22);
-    gearBg.lineStyle(1.5, 0xF5A623, 0.7);
-    gearBg.strokeCircle(W - 30, 30, 22);
-    this.add.text(W - 30, 30, '⚙️', { fontSize: '20px' })
+    const drawGear = (hover) => {
+      gearBg.clear();
+      gearBg.fillStyle(hover ? 0x1A1A1A : 0x000000, hover ? 0.85 : 0.55);
+      gearBg.fillCircle(W - 40, 40, 24);
+      gearBg.lineStyle(hover ? 2 : 1.5, 0xF5A623, hover ? 1 : 0.7);
+      gearBg.strokeCircle(W - 40, 40, 24);
+    };
+    drawGear(false);
+    this.add.text(W - 40, 40, 'config', { fontSize: '18px', fontFamily: 'Nunito, sans-serif', color: '#F5A623' })
       .setOrigin(0.5).setDepth(21);
-    this.add.rectangle(W - 30, 30, 44, 44, 0x000000, 0)
+    this.add.rectangle(W - 40, 40, 48, 48, 0x000000, 0)
       .setDepth(22).setInteractive({ useHandCursor: true })
       .on('pointerdown', () => { window.playSound('click'); this.showSettingsMenu(); })
-      .on('pointerover', () => { gearBg.clear(); gearBg.fillStyle(0x1A1A1A, 0.85); gearBg.fillCircle(W - 30, 30, 22); gearBg.lineStyle(2, 0xF5A623, 1); gearBg.strokeCircle(W - 30, 30, 22); })
-      .on('pointerout', () => { gearBg.clear(); gearBg.fillStyle(0x000000, 0.55); gearBg.fillCircle(W - 30, 30, 22); gearBg.lineStyle(1.5, 0xF5A623, 0.7); gearBg.strokeCircle(W - 30, 30, 22); });
+      .on('pointerover', () => drawGear(true))
+      .on('pointerout', () => drawGear(false));
   }
 
   showSettingsMenu() {
-    const W = 390, H = 844;
+    const W = this.scale.width;
+    const H = this.scale.height;
     if (this.settingsOpen) return;
     this.settingsOpen = true;
-
-    // Overlay de fundo
     const overlay = this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.6)
       .setDepth(30).setInteractive();
-
-    // Painel
-    const panelW = 280, panelH = 200;
+    const panelW = Math.min(320, W - 60);
+    const panelH = 210;
     const panelX = W / 2 - panelW / 2;
     const panelY = H / 2 - panelH / 2;
     const panel = this.add.graphics().setDepth(31);
     panel.fillStyle(0x1A1A1A, 1);
-    panel.fillRoundedRect(panelX, panelY, panelW, panelH, 16);
+    panel.fillRoundedRect(panelX, panelY, panelW, panelH, 18);
     panel.lineStyle(2, 0xF5A623, 1);
-    panel.strokeRoundedRect(panelX, panelY, panelW, panelH, 16);
-
-    const title = this.add.text(W / 2, panelY + 28, '⚙️  Configurações', {
+    panel.strokeRoundedRect(panelX, panelY, panelW, panelH, 18);
+    const title = this.add.text(W / 2, panelY + 30, 'Configuracoes', {
       fontFamily: 'Fredoka One, sans-serif',
-      fontSize: '20px',
+      fontSize: '21px',
       color: '#F5A623',
     }).setOrigin(0.5).setDepth(31);
-
-    // Separador
     const sep = this.add.graphics().setDepth(31);
     sep.lineStyle(1, 0x333333, 1);
-    sep.lineBetween(panelX + 20, panelY + 50, panelX + panelW - 20, panelY + 50);
-
-    // Toggle música
-    const musicRow = this.createToggleRow(
-      W / 2, panelY + 85,
-      '🎵  Música de fundo',
-      window._musicEnabled,
-      (val) => { window.setMusicEnabled(val); },
-      31
-    );
-
-    // Toggle efeitos
-    const sfxRow = this.createToggleRow(
-      W / 2, panelY + 140,
-      '🔊  Efeitos sonoros',
-      window._sfxEnabled,
-      (val) => { window._sfxEnabled = val; },
-      31
-    );
-
-    // Separador inferior
+    sep.lineBetween(panelX + 20, panelY + 55, panelX + panelW - 20, panelY + 55);
+    const musicRow = this.createToggleRow(W / 2, panelY + 92, 'Musica de fundo', window._musicEnabled,
+      (val) => { window.setMusicEnabled(val); }, 31);
+    const sfxRow = this.createToggleRow(W / 2, panelY + 148, 'Efeitos sonoros', window._sfxEnabled,
+      (val) => { window._sfxEnabled = val; }, 31);
     const sep2 = this.add.graphics().setDepth(31);
     sep2.lineStyle(1, 0x333333, 1);
-    sep2.lineBetween(panelX + 20, panelY + 162, panelX + panelW - 20, panelY + 162);
-
-    // Botão fechar
-    const closeBtn = this.add.text(W / 2 + 60, panelY + panelH - 22, 'FECHAR', {
+    sep2.lineBetween(panelX + 20, panelY + 172, panelX + panelW - 20, panelY + 172);
+    const closeBtn = this.add.text(W / 2 + 60, panelY + panelH - 20, 'FECHAR', {
       fontFamily: 'Fredoka One, sans-serif',
       fontSize: '15px',
       color: '#666666',
     }).setOrigin(0.5).setDepth(32).setInteractive({ useHandCursor: true });
-
+    const homeBtn = this.add.text(W / 2 - 60, panelY + panelH - 20, 'INICIO', {
+      fontFamily: 'Fredoka One, sans-serif',
+      fontSize: '15px',
+      color: '#F5A623',
+    }).setOrigin(0.5).setDepth(32).setInteractive({ useHandCursor: true });
     const closeAll = () => {
       window.playSound('click');
       [overlay, panel, title, sep, sep2, closeBtn, homeBtn].forEach(o => o.destroy());
@@ -144,38 +127,22 @@ export default class HomeScene extends Phaser.Scene {
       sfxRow.forEach(o => o.destroy());
       this.settingsOpen = false;
     };
-
-    // Botão voltar ao início
-    const homeBtn = this.add.text(W / 2 - 60, panelY + panelH - 22, '🏠 INÍCIO', {
-      fontFamily: 'Fredoka One, sans-serif',
-      fontSize: '15px',
-      color: '#F5A623',
-    }).setOrigin(0.5).setDepth(32).setInteractive({ useHandCursor: true });
-    homeBtn.on('pointerdown', () => {
-      window.playSound('click');
-      this.settingsOpen = false;
-      this.scene.start('HomeScene');
-    });
-
+    homeBtn.on('pointerdown', () => { window.playSound('click'); this.settingsOpen = false; this.scene.start('HomeScene'); });
     closeBtn.on('pointerdown', closeAll);
     overlay.on('pointerdown', closeAll);
   }
 
   createToggleRow(cx, y, label, initialValue, onChange, depth) {
     const objs = [];
-
-    const lbl = this.add.text(cx - 60, y, label, {
+    const lbl = this.add.text(cx - 70, y, label, {
       fontFamily: 'Nunito, sans-serif',
       fontSize: '15px',
       color: '#CCCCCC',
     }).setOrigin(0, 0.5).setDepth(depth);
     objs.push(lbl);
-
     let enabled = initialValue;
-
     const trackG = this.add.graphics().setDepth(depth);
     const knobG = this.add.graphics().setDepth(depth + 1);
-
     const draw = () => {
       trackG.clear();
       trackG.fillStyle(enabled ? 0xF5A623 : 0x444444, 1);
@@ -186,67 +153,49 @@ export default class HomeScene extends Phaser.Scene {
     };
     draw();
     objs.push(trackG, knobG);
-
     const hitArea = this.add.rectangle(cx + 102, y, 44, 26, 0x000000, 0)
       .setDepth(depth + 2).setInteractive({ useHandCursor: true });
-    hitArea.on('pointerdown', () => {
-      enabled = !enabled;
-      draw();
-      onChange(enabled);
-      window.playSound('click');
-    });
+    hitArea.on('pointerdown', () => { enabled = !enabled; draw(); onChange(enabled); window.playSound('click'); });
     objs.push(hitArea);
-
     return objs;
   }
 
   drawPlayerGrid() {
-    const W = 390;
+    const W = this.scale.width;
+    const H = this.scale.height;
+    const CW = this._CW;
+    const LX = this._LX;
     const cols = 3;
-    const cellW = 110;
-    const cellH = 118;
-    const gapX = (W - cols * cellW) / (cols + 1);
-    const startY = 248;
+    const cellW = Math.min(120, Math.floor((CW - 40) / cols));
+    const cellH = Math.floor(cellW * 1.08);
+    const totalGridW = cols * cellW;
+    const gapX = Math.floor((CW - totalGridW) / (cols + 1));
+    const startY = H * 0.31;
 
     PLAYERS.forEach((player, i) => {
       const col = i % cols;
       const row = Math.floor(i / cols);
-      const cx = gapX + col * (cellW + gapX) + cellW / 2;
-      const cy = startY + row * (cellH + 8) + cellH / 2;
-
+      const cx = LX + gapX + col * (cellW + gapX) + cellW / 2;
+      const cy = startY + row * (cellH + 10) + cellH / 2;
       const selected = isSelected(player.id);
-
-      // Fundo do card
       const cardG = this.add.graphics();
       this.drawCard(cardG, cx, cy, cellW, cellH, player, selected);
-
-      // Avatar
-      const avatarObj = this.drawAvatarCircle(player, cx, cy - 20, 34, selected);
-
-      // Nome
-      const nameTxt = this.add.text(cx, cy + 22, player.name.split(' ')[0], {
+      const avatarRadius = Math.floor(cellW * 0.29);
+      this.drawAvatarCircle(player, cx, cy - cellH * 0.17, avatarRadius, selected);
+      const nameTxt = this.add.text(cx, cy + cellH * 0.24, player.name.split(' ')[0], {
         fontFamily: 'Fredoka One, sans-serif',
-        fontSize: '13px',
+        fontSize: '14px',
         color: selected ? '#FFFFFF' : '#CCCCCC',
       }).setOrigin(0.5);
-
-      // Check badge
-      const checkTxt = this.add.text(cx + 32, cy - 50, selected ? '✅' : '', {
+      const checkTxt = this.add.text(cx + cellW * 0.3, cy - cellH * 0.43, selected ? 'V' : '', {
         fontSize: '14px',
+        color: '#39FF14',
       }).setOrigin(0.5);
-
-      // Área de toque
-      const hit = this.add.rectangle(cx, cy, cellW, cellH, 0x000000, 0)
-        .setInteractive({ useHandCursor: true });
-
+      const hit = this.add.rectangle(cx, cy, cellW, cellH, 0x000000, 0).setInteractive({ useHandCursor: true });
       this.cardObjects[player.id] = { cardG, nameTxt, checkTxt, hit, cx, cy, cellW, cellH };
-
       hit.on('pointerdown', () => {
         window.playSound('click');
-        if (player.banned) {
-          this.showToast('🚫 Lucas está de castigo e não pode jogar!');
-          return;
-        }
+        if (player.banned) { this.showToast('Lucas esta de castigo e nao pode jogar!'); return; }
         togglePlayer(player.id);
         this.refreshCard(player);
         this.updateStartButton();
@@ -272,15 +221,9 @@ export default class HomeScene extends Phaser.Scene {
   drawAvatarCircle(player, x, y, radius, selected) {
     const g = this.add.graphics();
     const alpha = selected ? 1 : 0.9;
-
     if (this.textures.exists(player.avatar) && this.textures.get(player.avatar).key !== '__MISSING') {
-      if (selected) {
-        g.lineStyle(3, player.color, 1);
-        g.strokeCircle(x, y, radius + 3);
-      }
-      const img = this.add.image(x, y, player.avatar)
-        .setDisplaySize(radius * 2, radius * 2)
-        .setAlpha(alpha);
+      if (selected) { g.lineStyle(3, player.color, 1); g.strokeCircle(x, y, radius + 3); }
+      const img = this.add.image(x, y, player.avatar).setDisplaySize(radius * 2, radius * 2).setAlpha(alpha);
       const mask = this.make.graphics({ x: 0, y: 0, add: false });
       mask.fillStyle(0xffffff);
       mask.fillCircle(x, y, radius);
@@ -290,7 +233,7 @@ export default class HomeScene extends Phaser.Scene {
       g.fillCircle(x, y, radius);
       this.add.text(x, y, player.name.substring(0, 2).toUpperCase(), {
         fontFamily: 'Fredoka One, sans-serif',
-        fontSize: '16px',
+        fontSize: String(Math.floor(radius * 0.9)) + 'px',
         color: '#000000',
       }).setOrigin(0.5).setAlpha(alpha);
     }
@@ -302,38 +245,37 @@ export default class HomeScene extends Phaser.Scene {
     if (!obj) return;
     const selected = isSelected(player.id);
     const { cardG, nameTxt, checkTxt, cx, cy, cellW, cellH } = obj;
-
     this.drawCard(cardG, cx, cy, cellW, cellH, player, selected);
     nameTxt.setColor(selected ? '#FFFFFF' : '#888888');
-    checkTxt.setText(selected ? '✅' : '');
+    checkTxt.setText(selected ? 'V' : '');
   }
 
   updateStartButton() {
-    const W = 390, H = 844;
+    const W = this.scale.width;
+    const H = this.scale.height;
+    const CW = Math.min(W, 700);
+    const btnW = Math.min(320, CW - 60);
+    const btnY = H - H * 0.19;
     const count = getSelectedCount();
     const active = count > 0;
-
     this.startBtnG.clear();
     this.startBtnG.fillStyle(active ? 0xF5A623 : 0x555555, 1);
-    this.startBtnG.fillRoundedRect(W / 2 - 155, H - 192, 310, 64, 16);
-
+    this.startBtnG.fillRoundedRect(W / 2 - btnW / 2, btnY - 32, btnW, 64, 16);
     this.startBtnTxt.setColor(active ? '#1A0A00' : '#888888');
-    const label = active
-      ? `▶  INICIAR (${count} jogador${count > 1 ? 'es' : ''})`
-      : '▶  INICIAR RODADA';
-    this.startBtnTxt.setText(label);
+    const plural = count > 1 ? 'es' : '';
+    this.startBtnTxt.setText(active ? 'INICIAR (' + count + ' jogador' + plural + ')' : 'INICIAR RODADA');
   }
 
   showToast(msg) {
-    const W = 390, H = 844;
-    const toast = this.add.text(W / 2, H - 230, msg, {
+    const W = this.scale.width;
+    const H = this.scale.height;
+    const toast = this.add.text(W / 2, H - H * 0.27, msg, {
       fontFamily: 'Nunito, sans-serif',
-      fontSize: '14px',
+      fontSize: '15px',
       color: '#FFFFFF',
       backgroundColor: '#FF2D55',
-      padding: { x: 14, y: 8 },
+      padding: { x: 16, y: 10 },
     }).setOrigin(0.5).setDepth(20).setAlpha(0);
-
     this.tweens.add({ targets: toast, alpha: 1, duration: 200 });
     this.time.delayedCall(1800, () => {
       this.tweens.add({ targets: toast, alpha: 0, duration: 300, onComplete: () => toast.destroy() });

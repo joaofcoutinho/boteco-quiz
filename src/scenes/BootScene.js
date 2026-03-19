@@ -7,13 +7,13 @@ export default class BootScene extends Phaser.Scene {
   }
 
   preload() {
-    const W = 390, H = 844;
+    const W = this.scale.width;
+    const H = this.scale.height;
 
-    // Fundo escuro
     this.add.rectangle(W / 2, H / 2, W, H, 0x0D0605);
 
-    // Partículas decorativas (bolinhas flutuantes)
-    for (let i = 0; i < 18; i++) {
+    // Partículas decorativas
+    for (let i = 0; i < 28; i++) {
       const x = Math.random() * W;
       const y = Math.random() * H;
       const r = Math.random() * 3 + 1;
@@ -23,7 +23,7 @@ export default class BootScene extends Phaser.Scene {
       dot.fillCircle(x, y, r);
     }
 
-    // Logo via DOM — posicionada dentro do #game-container para respeitar safe areas
+    // Logo via DOM
     const logoEl = document.createElement('img');
     logoEl.src = 'assets/logo-botecoquiz.png';
     logoEl.id = 'boot-logo';
@@ -41,44 +41,41 @@ export default class BootScene extends Phaser.Scene {
       transition: 'opacity 0.6s ease',
     });
     (document.getElementById('game-container') || document.body).appendChild(logoEl);
-    // Fade-in da logo DOM
     requestAnimationFrame(() => requestAnimationFrame(() => { logoEl.style.opacity = '1'; }));
 
-    // Título abaixo da logo
+    // Título
     this.add.text(W / 2, H / 2 + 30, 'BOTECO', {
       fontFamily: 'Bebas Neue, sans-serif',
-      fontSize: '52px',
+      fontSize: '62px',
       color: '#F5A623',
       stroke: '#000',
       strokeThickness: 4,
     }).setOrigin(0.5).setAlpha(0.9);
 
-    this.add.text(W / 2, H / 2 + 82, 'QUIZ', {
+    this.add.text(W / 2, H / 2 + 96, 'QUIZ', {
       fontFamily: 'Bebas Neue, sans-serif',
-      fontSize: '38px',
+      fontSize: '44px',
       color: '#FFFFFF',
-      letterSpacing: 12,
+      letterSpacing: 14,
     }).setOrigin(0.5).setAlpha(0.7);
 
     // Separador
     const sep = this.add.graphics();
     sep.fillStyle(0xF5A623, 0.4);
-    sep.fillRect(W / 2 - 60, H / 2 + 118, 120, 2);
+    sep.fillRect(W / 2 - 70, H / 2 + 130, 140, 2);
 
-    // Barra de progresso — track
-    this.add.graphics().fillStyle(0x2A1A0A, 1).fillRoundedRect(W / 2 - 130, H / 2 + 145, 260, 6, 3);
-    // Barra de progresso — fill
+    // Barra de progresso
+    const barW = Math.min(300, W - 80);
+    this.add.graphics().fillStyle(0x2A1A0A, 1).fillRoundedRect(W / 2 - barW / 2, H / 2 + 155, barW, 6, 3);
     const progressBar = this.add.graphics();
-    this.progressValue = 0;
 
     this.load.on('progress', (value) => {
-      this.progressValue = value;
       progressBar.clear();
       progressBar.fillStyle(0xF5A623, 1);
-      progressBar.fillRoundedRect(W / 2 - 130, H / 2 + 145, 260 * value, 6, 3);
+      progressBar.fillRoundedRect(W / 2 - barW / 2, H / 2 + 155, barW * value, 6, 3);
     });
 
-    // Texto "Carregando..."
+    // Mensagens de carregamento
     const msgs = [
       'Enchendo os copos...',
       'JP gostoso está se preparando... 😏',
@@ -86,9 +83,9 @@ export default class BootScene extends Phaser.Scene {
       'Abrindo as cervejas...',
       'Quase lá...',
     ];
-    this.loadingTxt = this.add.text(W / 2, H / 2 + 168, msgs[0], {
+    this.loadingTxt = this.add.text(W / 2, H / 2 + 178, msgs[0], {
       fontFamily: 'Nunito, sans-serif',
-      fontSize: '13px',
+      fontSize: '14px',
       color: '#666666',
     }).setOrigin(0.5);
 
@@ -102,14 +99,14 @@ export default class BootScene extends Phaser.Scene {
         this.loadingTxt
           .setText(msgs[msgIdx])
           .setColor(isEasterEgg ? '#F5A623' : '#666666')
-          .setFontSize(isEasterEgg ? '14px' : '13px');
+          .setFontSize(isEasterEgg ? '15px' : '14px');
       },
     });
 
     // Versão
-    this.add.text(W / 2, H - 30, 'v1.0 • só pra vocês 🍻', {
+    this.add.text(W / 2, H - 24, 'v1.0 • só pra vocês 🍻', {
       fontFamily: 'Nunito, sans-serif',
-      fontSize: '11px',
+      fontSize: '12px',
       color: '#333333',
     }).setOrigin(0.5);
 
@@ -118,30 +115,28 @@ export default class BootScene extends Phaser.Scene {
     for (const player of PLAYERS) {
       this.load.image(player.avatar, player.avatarPath);
     }
-
     this.load.on('loaderror', (file) => {
       console.log(`Asset not found: ${file.key}`);
     });
   }
 
   create() {
-    const W = 390, H = 844;
+    const W = this.scale.width;
+    const H = this.scale.height;
+    const barW = Math.min(300, W - 80);
 
-    // Barra cheia antes de sair
     const full = this.add.graphics();
     full.fillStyle(0xF5A623, 1);
-    full.fillRoundedRect(W / 2 - 130, H / 2 + 145, 260, 6, 3);
+    full.fillRoundedRect(W / 2 - barW / 2, H / 2 + 155, barW, 6, 3);
 
     this.loadingTxt.setText('Pronto! 🎉').setColor('#F5A623');
 
-    // Aguarda um pouco para apreciar a tela, depois faz fade e vai para Home
     this.time.delayedCall(500, () => {
       const logoEl = document.getElementById('boot-logo');
       if (logoEl) {
         logoEl.style.opacity = '0';
         setTimeout(() => logoEl.remove(), 600);
       }
-
       this.cameras.main.fadeOut(300, 0, 0, 0);
       this.cameras.main.once('camerafadeoutcomplete', () => {
         this.scene.start('HomeScene');

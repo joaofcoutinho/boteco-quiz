@@ -1,0 +1,23 @@
+{
+  "name": "Boteco Quiz 🍺",
+  "short_name": "Boteco Quiz",
+  "description": "O quiz dos amigos do boteco! Responda perguntas, marque pontos e quem errar... bebe!",
+  "start_url": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#1A0A00",
+  "theme_color": "#F5A623",
+  "categories": ["games", "entertainment"],
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/assets/logo-botecoquiz.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [],
+  "prefer_related_applications": false
+}

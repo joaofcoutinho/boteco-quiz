@@ -11,13 +11,10 @@ window._musicEnabled = true;
 window._sfxEnabled = true;
 
 // Safari/iOS exige um gesto do usuário para desbloquear o áudio.
-// Este listener captura o primeiro toque e desbloqueia tudo.
 function _unlockAudio() {
   document.removeEventListener('touchstart', _unlockAudio, true);
   document.removeEventListener('touchend', _unlockAudio, true);
   document.removeEventListener('click', _unlockAudio, true);
-
-  // Desbloqueia o AudioContext (necessário no Safari)
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (AudioCtx) {
@@ -30,8 +27,6 @@ function _unlockAudio() {
       setTimeout(() => ctx.close && ctx.close(), 500);
     }
   } catch (e) {}
-
-  // Retenta a música de fundo se estava bloqueada
   if (window._bgAudio && window._bgAudio.paused) {
     window._bgAudio.play().catch(() => {});
   }
@@ -41,7 +36,6 @@ document.addEventListener('touchend', _unlockAudio, true);
 document.addEventListener('click', _unlockAudio, true);
 
 // Música de fundo via HTML Audio
-// FIX Safari: verifica se está pausada (bloqueada) antes de retornar cedo
 window.startBgMusic = () => {
   if (window._bgAudio && !window._bgAudio.paused) return Promise.resolve();
   if (!window._bgAudio) {
@@ -59,8 +53,6 @@ window.setMusicEnabled = (enabled) => {
   if (window._bgAudio) window._bgAudio.volume = enabled ? 0.35 : 0;
 };
 
-// Sistema de efeitos sonoros
-// FIX Safari: cria novo Audio a cada chamada — cloneNode() é instável no Safari iOS
 window.playSound = (name) => {
   if (!window._sfxEnabled) return;
   try {
@@ -70,7 +62,6 @@ window.playSound = (name) => {
   } catch (e) {}
 };
 
-// Troca o background via CSS — bypassa o loader do Phaser para imagens grandes
 window.setBg = (filename) => {
   const el = document.getElementById('bg-layer');
   if (!el) return;
@@ -84,14 +75,27 @@ window.setBg = (filename) => {
 };
 
 const config = {
-  type: Phaser.AUTO,
-  parent: 'game-container', // usa o container com safe-area insets
+  type: Phaser.WEBGL,
+  parent: 'game-container',
   width: 390,
   height: 844,
   transparent: true,
+  antialias: true,
+  antialiasGL: true,
+  roundPixels: false,
+  powerPreference: 'high-performance',
   scale: {
-    mode: Phaser.Scale.FIT,
+    mode: Phaser.Scale.EXPAND,
     autoCenter: Phaser.Scale.CENTER_BOTH,
+  },
+  render: {
+    antialias: true,
+    antialiasGL: true,
+    pixelArt: false,
+    roundPixels: false,
+    clearBeforeRender: true,
+    transparent: true,
+    mipmapFilter: 'LINEAR_MIPMAP_LINEAR',
   },
   scene: [BootScene, HomeScene, PlayerAnswerScene, RevealScene, FinalResultScene, RankingScene],
 };
